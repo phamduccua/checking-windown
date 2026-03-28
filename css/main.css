@@ -1,0 +1,486 @@
+/* ===== GOOGLE FONT ===== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+/* ===== RESET / BASE ===== */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background: #0d1117;
+  color: #e6edf3;
+}
+
+/* ===== MAIN CONTAINER ===== */
+.container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* Ambient glow */
+.container::before {
+  content: '';
+  position: fixed;
+  width: 700px;
+  height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.1) 0%, transparent 65%);
+  top: -200px;
+  right: -200px;
+  pointer-events: none;
+}
+
+.container::after {
+  content: '';
+  position: fixed;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.08) 0%, transparent 65%);
+  bottom: -150px;
+  left: -100px;
+  pointer-events: none;
+}
+
+/* ===== CARD DANH SÁCH ===== */
+.list-container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 520px;
+  background: rgba(22, 27, 34, 0.98);
+  border: 1px solid rgba(48, 54, 61, 0.7);
+  border-radius: 20px;
+  padding: 36px 32px 32px;
+  box-shadow:
+    0 0 0 1px rgba(20, 184, 166, 0.07),
+    0 32px 80px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  text-align: center;
+  animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ===== HEADER CARD ===== */
+.list-container-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.list-container-logo {
+  font-size: 40px;
+  line-height: 1;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 0 14px rgba(20, 184, 166, 0.55));
+}
+
+/* ===== TIÊU ĐỀ ===== */
+.list-container h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #e6edf3;
+  letter-spacing: 0.3px;
+  margin: 0 0 4px;
+  line-height: 1.4;
+}
+
+.list-container .subtitle {
+  font-size: 12px;
+  color: #6e7681;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* Divider */
+.list-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(48, 54, 61, 0.9), transparent);
+  margin: 0 0 20px;
+}
+
+/* ===== NÚT MÔN HỌC ===== */
+.list-container button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 15px 20px;
+  margin: 8px 0;
+  background: rgba(13, 17, 23, 0.7);
+  border: 1px solid rgba(48, 54, 61, 0.8);
+  border-radius: 12px;
+  color: #c9d1d9;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  letter-spacing: 0.2px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Accent stripe bên trái */
+.list-container button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, #14b8a6, #0d9488);
+  border-radius: 0 2px 2px 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+/* Shimmer hover */
+.list-container button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.06), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.list-container button:hover {
+  border-color: rgba(20, 184, 166, 0.35);
+  color: #e6edf3;
+  transform: translateX(4px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  background: rgba(20, 184, 166, 0.06);
+}
+
+.list-container button:hover::before {
+  opacity: 1;
+}
+
+.list-container button:hover::after {
+  opacity: 1;
+}
+
+.list-container button:active {
+  transform: translateX(2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* Icon trong nút */
+.list-container button .btn-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  width: 32px;
+  text-align: center;
+  filter: drop-shadow(0 0 6px rgba(20, 184, 166, 0.3));
+}
+
+.list-container button .btn-text {
+  flex: 1;
+}
+
+.list-container button .btn-arrow {
+  font-size: 14px;
+  color: #484f58;
+  transition: color 0.2s, transform 0.2s;
+  flex-shrink: 0;
+}
+
+.list-container button:hover .btn-arrow {
+  color: #14b8a6;
+  transform: translateX(3px);
+}
+
+/* Icon image (nếu img tag) */
+.list-container button img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+/* ===== FOOTER CARD ===== */
+.list-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(48, 54, 61, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.list-footer .user-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.list-footer .user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0d9488, #14b8a6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.list-footer .user-name {
+  font-size: 13px;
+  color: #8b949e;
+  font-weight: 500;
+}
+
+.list-footer .badge {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(20, 184, 166, 0.12);
+  border: 1px solid rgba(20, 184, 166, 0.25);
+  color: #14b8a6;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* ===== WEBVIEW CONTAINER ===== */
+#webContainer {
+  /* TUYỆT ĐỐI KHÔNG DÙNG display: none VỚI WEBVIEW TRONG ELECTRON */
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0; 
+  width: 100vw;
+  height: 100vh;
+  z-index: -1;
+  background: #fff; /* Nên để trắng để nhường app bên trong */
+  transition: opacity 0.3s ease;
+  display: flex; /* Bắt buộc để WebView fill được trong Electron */
+  flex-direction: column;
+}
+
+#webContainer.active {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 100;
+}
+
+#myWeb {
+  display: flex !important; /* WebView Electron yêu cầu flex hoặc inline-flex */
+  flex: 1 !important;       /* Để WebView fill toàn bộ flex container */
+  width: 100%;
+  height: 100%;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* ===== NÚT THOÁT (EXIT) VÀ RELOAD ===== */
+#exitAppBtn, #reloadBtn {
+  position: fixed;
+  bottom: 16px; /* Chuyển xuống dưới cùng */
+  z-index: 10000;
+  width: 40px; /* Tăng kích thước chút cho dễ bấm */
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(22, 27, 34, 0.9);
+  border: 1px solid rgba(48, 54, 61, 0.8);
+  color: #6e7681;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+#exitAppBtn {
+  left: 16px; /* Nút thoát sẽ nằm sát góc trái dưới */
+}
+
+#reloadBtn {
+  left: 64px; /* Nút reload nằm bên phải nút thoát */
+  font-size: 20px;
+}
+
+#exitAppBtn:hover {
+  background: rgba(234, 88, 12, 0.15);
+  border-color: rgba(234, 88, 12, 0.4);
+  color: #fb923c;
+  box-shadow: 0 4px 16px rgba(234, 88, 12, 0.2);
+}
+
+#reloadBtn:hover {
+  background: rgba(20, 184, 166, 0.15);
+  border-color: rgba(20, 184, 166, 0.4);
+  color: #14b8a6;
+  box-shadow: 0 4px 16px rgba(20, 184, 166, 0.2);
+}
+
+/* ===== MODAL XÁC NHẬN THOÁT ===== */
+.exit-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+}
+
+.exit-modal-content {
+  background: #161b22;
+  border: 1px solid rgba(48, 54, 61, 0.9);
+  padding: 32px 28px;
+  width: 340px;
+  border-radius: 16px;
+  text-align: center;
+  box-shadow:
+    0 0 0 1px rgba(234, 88, 12, 0.1),
+    0 32px 80px rgba(0, 0, 0, 0.6);
+  animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.exit-modal-content h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #e6edf3;
+  margin: 0 0 8px;
+}
+
+.exit-modal-content p {
+  font-size: 14px;
+  color: #8b949e;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.exit-modal-content p b {
+  color: #fb923c;
+  font-weight: 600;
+}
+
+.exit-modal-content input {
+  width: 100%;
+  padding: 10px 14px;
+  margin-top: 4px;
+  border-radius: 9px;
+  border: 1px solid #30363d;
+  background: #0d1117;
+  color: #e6edf3;
+  font-size: 14px;
+  font-family: inherit;
+  text-align: center;
+  letter-spacing: 2px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.exit-modal-content input::placeholder {
+  color: #484f58;
+  letter-spacing: 0;
+}
+
+.exit-modal-content input:focus {
+  outline: none;
+  border-color: #fb923c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
+}
+
+/* ===== ACTIONS MODAL ===== */
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.actions button {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: 9px;
+  border: 1px solid #30363d;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+/* Nút Hủy */
+#cancelExit {
+  background: rgba(22, 27, 34, 0.8);
+  color: #8b949e;
+}
+
+#cancelExit:hover {
+  background: rgba(48, 54, 61, 0.6);
+  color: #c9d1d9;
+  border-color: #4d555e;
+}
+
+/* Nút Xác nhận */
+#confirmExit {
+  background: linear-gradient(135deg, #c2410c, #ea580c);
+  border-color: transparent;
+  color: #fff;
+}
+
+#confirmExit:hover {
+  background: linear-gradient(135deg, #b91c1c, #dc2626);
+  box-shadow: 0 4px 16px rgba(234, 88, 12, 0.35);
+}
+
+/* ===== LỖI MODAL ===== */
+.error {
+  color: #fb923c;
+  font-size: 13px;
+  min-height: 18px;
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 600px) {
+  .list-container {
+    width: 92%;
+    padding: 28px 20px 24px;
+    max-width: 100%;
+  }
+
+  .list-container h2 {
+    font-size: 16px;
+  }
+
+  .list-container button {
+    font-size: 14px;
+    padding: 13px 16px;
+  }
+}

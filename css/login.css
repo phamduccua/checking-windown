@@ -1,0 +1,209 @@
+/* ===== GOOGLE FONT ===== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ===== RESET ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ===== BODY – NỀN LOGIN ===== */
+body {
+  height: 100vh;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background: #0d1117;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Ambient glow background */
+body::before {
+  content: '';
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 184, 166, 0.15) 0%, transparent 70%);
+  top: -100px;
+  left: -100px;
+  pointer-events: none;
+}
+
+body::after {
+  content: '';
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.1) 0%, transparent 70%);
+  bottom: -80px;
+  right: -80px;
+  pointer-events: none;
+}
+
+/* ===== CARD LOGIN ===== */
+.login-container {
+  position: relative;
+  z-index: 1;
+  width: 380px;
+  padding: 44px 36px 36px;
+  border-radius: 20px;
+  background: rgba(22, 27, 34, 0.95);
+  border: 1px solid rgba(48, 54, 61, 0.8);
+  box-shadow:
+    0 0 0 1px rgba(20, 184, 166, 0.08),
+    0 24px 64px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  text-align: center;
+  animation: slideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Logo / Icon trên card */
+.login-container::before {
+  content: '🎓';
+  display: block;
+  font-size: 42px;
+  margin-bottom: 16px;
+  filter: drop-shadow(0 0 12px rgba(20, 184, 166, 0.5));
+}
+
+/* ===== TIÊU ĐỀ ===== */
+.login-container h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #e6edf3;
+  letter-spacing: 0.3px;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+/* Subtitle dưới h2 */
+.login-container h2::after {
+  content: 'Khoa Trí tuệ nhân tạo – PTIT';
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #6e7681;
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+
+/* ===== DIVIDER ===== */
+.login-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(48, 54, 61, 0.8), transparent);
+  margin: 20px 0;
+}
+
+/* ===== LABEL ===== */
+.login-container .field-label {
+  display: block;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: #8b949e;
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* ===== INPUT ===== */
+.login-container input {
+  width: 100%;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  border: 1px solid #30363d;
+  background: #0d1117;
+  color: #e6edf3;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.login-container input::placeholder {
+  color: #484f58;
+}
+
+.login-container input:focus {
+  outline: none;
+  border-color: #14b8a6;
+  background: #161b22;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+}
+
+/* ===== NÚT ĐĂNG NHẬP ===== */
+.login-container button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 4px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #0d9488, #14b8a6);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: transform 0.15s, box-shadow 0.2s, opacity 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+
+.login-container button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.login-container button:hover::before {
+  opacity: 1;
+}
+
+.login-container button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(20, 184, 166, 0.4);
+}
+
+.login-container button:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.25);
+}
+
+.login-container button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ===== LỖI ĐĂNG NHẬP ===== */
+#loginError {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #f0883e;
+  min-height: 18px;
+  font-weight: 500;
+}
+
+/* ===== ANIMATION ===== */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

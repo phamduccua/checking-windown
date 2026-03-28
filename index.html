@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hệ thống giám sát khoa AI</title>
+
+    <link rel="stylesheet" href="css/login.css" />
+    <link rel="stylesheet" href="css/main.css" />
+  </head>
+  <body>
+
+    <!-- ========== LOGIN ========== -->
+    <div id="loginContainer" class="login-container">
+      <h2>Đăng nhập hệ thống AI</h2>
+
+      <div class="login-divider"></div>
+
+      <label class="field-label" for="username">Tên đăng nhập</label>
+      <input id="username" placeholder="Nhập tên đăng nhập..." autocomplete="off" />
+
+      <label class="field-label" for="password">Mật khẩu</label>
+      <input id="password" type="password" placeholder="Nhập mật khẩu..." />
+
+      <button id="loginBtn">Đăng nhập</button>
+      <p id="loginError"></p>
+    </div>
+
+    <!-- ========== MAIN ========== -->
+    <div class="container" id="mainContainer" style="display: none">
+      <div class="list-container">
+
+        <!-- Header -->
+        <div class="list-container-header">
+          <div class="list-container-logo">🖥️</div>
+          <h2>Chọn bài thi</h2>
+          <span class="subtitle">Hệ thống giám sát – Khoa AI PTIT</span>
+        </div>
+
+        <div class="list-divider"></div>
+
+        <!-- Danh sách môn -->
+        <button data-url="https://aicode.ptit.edu.vn/code/" data-label="Lập trình">
+          <span class="btn-icon">💻</span>
+          <span class="btn-text">Lập trình</span>
+          <span class="btn-arrow">›</span>
+        </button>
+
+        <button data-url="https://aiservice2.ptit.edu.vn/trr" data-label="Toán rời rạc">
+          <span class="btn-icon">🔢</span>
+          <span class="btn-text">Toán rời rạc</span>
+          <span class="btn-arrow">›</span>
+        </button>
+
+        <button data-url="https://aicode.ptit.edu.vn/sql/" data-label="Cơ sở dữ liệu">
+          <span class="btn-icon">🗄️</span>
+          <span class="btn-text">Cơ sở dữ liệu</span>
+          <span class="btn-arrow">›</span>
+        </button>
+
+        <button data-url="https://aichallenge.ptit.edu.vn" data-label="AI Challenge">
+          <span class="btn-icon">🏆</span>
+          <span class="btn-text">AI Challenge</span>
+          <span class="btn-arrow">›</span>
+        </button>
+
+        <!-- Footer -->
+        <div class="list-footer">
+          <div class="user-info">
+            <div class="user-avatar" id="userAvatar">?</div>
+            <span class="user-name" id="userDisplayName">Đang tải...</span>
+          </div>
+          <span class="badge">Đang hoạt động</span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ========== WEBVIEW CONTAINER ========== -->
+    <div id="webContainer">
+      <webview id="myWeb" partition="persist:exam"></webview>
+    </div>
+
+    <!-- ========== NÚT THOÁT APP ========== -->
+    <button id="exitAppBtn" title="Thoát hệ thống">✕</button>
+
+    <!-- ========== NÚT RELOAD ========== -->
+    <button id="reloadBtn" title="Tải lại trang web">↻</button>
+
+    <!-- ========== MODAL XÁC NHẬN THOÁT ========== -->
+    <div id="exitModal" class="exit-modal">
+      <div class="exit-modal-content">
+        <h3>⚠️ Xác nhận thoát</h3>
+        <p>Nhập <b>ok</b> để thoát hệ thống giám sát</p>
+
+        <input id="confirmInput" placeholder="Nhập ok..." autocomplete="off" />
+        <p id="errorText" class="error"></p>
+
+        <div class="actions">
+          <button id="cancelExit">Hủy</button>
+          <button id="confirmExit">Xác nhận thoát</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== JS ========== -->
+    <script src="js/config.js" defer></script>
+    <script src="js/login.js" defer></script>
+    <script src="js/webview.js" defer></script>
+    <script src="js/tracker.js" defer></script>
+    <script src="js/exit.js" defer></script>
+
+    <!-- Hiển thị avatar + tên sau khi login -->
+    <script defer>
+      function updateUserDisplay() {
+        const username = sessionStorage.getItem('username') || '';
+        const avatarEl = document.getElementById('userAvatar');
+        const nameEl = document.getElementById('userDisplayName');
+        if (avatarEl && username) {
+          avatarEl.textContent = username.charAt(0).toUpperCase();
+        }
+        if (nameEl && username) {
+          nameEl.textContent = username;
+        }
+      }
+
+      // Chạy lại khi mainContainer hiện ra
+      const mainObs = new MutationObserver(() => {
+        const main = document.getElementById('mainContainer');
+        if (main && main.style.display !== 'none') {
+          updateUserDisplay();
+        }
+      });
+      const mainEl = document.getElementById('mainContainer');
+      if (mainEl) mainObs.observe(mainEl, { attributes: true, attributeFilter: ['style'] });
+    </script>
+  </body>
+</html>
