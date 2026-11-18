@@ -56,7 +56,7 @@ pub enum IdePolicy {
     Unknown,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StudentExam {
     pub id: i64,
@@ -156,7 +156,7 @@ pub struct EventBatchResponse {
     pub duplicates: u32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum AttemptStatus {
     Active,
@@ -197,6 +197,8 @@ pub mod event_type {
     pub const CLIPBOARD_LARGE: &str = "CLIPBOARD_LARGE";
     pub const IDE_LAUNCHED: &str = "IDE_LAUNCHED";
     pub const IDE_CLOSED: &str = "IDE_CLOSED";
+    /// Trang thi cố đi tới domain ngoài danh sách được phép (đã bị chặn).
+    pub const NAVIGATION_BLOCKED: &str = "NAVIGATION_BLOCKED";
 }
 
 #[cfg(test)]

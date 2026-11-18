@@ -80,6 +80,24 @@ fn cmdline_of(sys: &mut System, pid: u32) -> String {
         .unwrap_or_default()
 }
 
+/// Tiến trình là chính ứng dụng thi hoặc tiến trình con của nó (WebView2 chạy trang thi trong
+/// các tiến trình msedgewebview2.exe con).
+fn is_own_process(sys: &mut System, pid: u32, self_pid: u32) -> bool {
+    let mut current = pid;
+    for _ in 0..6 {
+        if current == self_pid {
+            return true;
+        }
+        let p = Pid::from_u32(current);
+        sys.refresh_processes_specifics(ProcessesToUpdate::Some(&[p]), true, ProcessRefreshKind::nothing());
+        match sys.process(p).and_then(|proc_| proc_.parent()) {
+            Some(parent) => current = parent.as_u32(),
+            None => return false,
+        }
+    }
+    false
+}
+
 // ==================== Cửa sổ đang dùng ====================
 
 async fn focus_task(mut ctx: MonitorContext) {
@@ -322,7 +340,7 @@ async fn clipboard_task(mut ctx: MonitorContext) {
         last_seq = seq;
         let Some((chars, owner_pid)) = platform::clipboard_text_info() else { continue };
         let source = owner_pid.and_then(platform::process_image_path).map(|p| file_name(&p));
-        let from_self = owner_pid == Some(ctx.self_pid);
+        let from_self = owner_pid.is_some_and(|pid| is_own_process(&mut sys, pid, ctx.self_pid));
         let from_managed = match (owner_pid, ctx.managed()) {
             (Some(pid), Some(m)) => m.owns_cmdline(&cmdline_of(&mut sys, pid)),
             _ => false,

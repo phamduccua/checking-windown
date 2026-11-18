@@ -1,0 +1,32 @@
+[package]
+name = "exam-client"
+description = "Ứng dụng thi có giám sát (Tauri) - Khoa AI PTIT"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ExamClient"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+agent-core.workspace = true
+proto.workspace = true
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-single-instance = "2"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+
+# Cùng phiên bản với bản Tauri đang dùng (tauri 2.12 -> wry 0.57 -> webview2-com 0.39 -> windows 0.62),
+# vì phải dùng chung kiểu ICoreWebView2 với Tauri. Nâng Tauri thì kiểm tra lại bằng `cargo tree -i webview2-com`.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = "0.62"

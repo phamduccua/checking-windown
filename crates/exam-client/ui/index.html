@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hệ thống giám sát thi</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Biểu tượng SVG dùng chung (nét kiểu Lucide) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6A17 17 0 0 0 2 11s3.5 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+      <symbol id="i-window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20"/></symbol>
+      <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+      <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+      <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Thanh tiêu đề -->
+  <header class="appbar" id="appbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><use href="#i-shield"/></svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">PTIT Exam</span>
+        <span class="brand-sub">Khoa Trí tuệ nhân tạo</span>
+      </div>
+    </div>
+    <div class="account" id="account" hidden>
+      <span class="avatar" id="avatar" aria-hidden="true"></span>
+      <span class="account-name" id="accountName"></span>
+      <button class="icon-btn" id="logoutBtn" aria-label="Đăng xuất" title="Đăng xuất">
+        <svg><use href="#i-logout"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ========== Đăng nhập ========== -->
+    <section class="screen screen-login" id="screen-login" hidden>
+      <div class="hero">
+        <div class="hero-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg></div>
+        <h1>Hệ thống giám sát thi</h1>
+        <p>Đăng nhập bằng tài khoản sinh viên để vào ca thi</p>
+      </div>
+      <form class="card form" id="loginForm" novalidate>
+        <div class="field">
+          <label for="username">Mã sinh viên</label>
+          <div class="input">
+            <svg aria-hidden="true"><use href="#i-user"/></svg>
+            <input id="username" autocomplete="username" spellcheck="false" placeholder="VD: B22DCCN001" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <div class="input">
+            <svg aria-hidden="true"><use href="#i-lock"/></svg>
+            <input id="password" type="password" autocomplete="current-password" required />
+            <button type="button" class="reveal" id="togglePassword" aria-label="Hiện mật khẩu" aria-pressed="false">
+              <svg><use href="#i-eye"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="loginBtn">
+          <span class="spinner" aria-hidden="true"></span><span class="label">Đăng nhập</span>
+        </button>
+      </form>
+    </section>
+
+    <!-- ========== Danh sách ca thi ========== -->
+    <section class="screen" id="screen-exams" hidden>
+      <div class="screen-head">
+        <div>
+          <h2>Ca thi của bạn</h2>
+          <p class="muted" id="greeting"></p>
+        </div>
+        <button class="btn btn-ghost" id="refreshBtn">
+          <svg aria-hidden="true"><use href="#i-refresh"/></svg><span>Làm mới</span>
+        </button>
+      </div>
+      <div id="examList" class="exam-list" aria-live="polite"></div>
+      <div class="empty" id="examsEmpty" hidden>
+        <div class="empty-icon" aria-hidden="true"><svg><use href="#i-calendar"/></svg></div>
+        <h3>Chưa có ca thi nào đang mở</h3>
+        <p>Ca thi sẽ xuất hiện ở đây trước giờ thi 15 phút. Nếu đã đến giờ, hãy bấm "Làm mới".</p>
+      </div>
+      <div class="alert alert-error" id="examsError" role="alert" hidden></div>
+    </section>
+
+    <!-- ========== Xin đồng ý ========== -->
+    <section class="screen" id="screen-consent" hidden>
+      <button class="back" id="consentBack"><svg aria-hidden="true"><use href="#i-arrow-left"/></svg>Danh sách ca thi</button>
+      <div class="exam-head card">
+        <span class="chip chip-subject" id="consentSubject"></span>
+        <h2 id="consentTitle"></h2>
+        <p class="meta"><svg aria-hidden="true"><use href="#i-clock"/></svg><span id="consentTime"></span></p>
+      </div>
+
+      <div class="card consent">
+        <h3>Trong giờ thi, ứng dụng sẽ ghi nhận</h3>
+        <ul class="facts">
+          <li><svg aria-hidden="true"><use href="#i-window"/></svg><div><strong>Cửa sổ đang dùng</strong><span>Tên ứng dụng và tiêu đề cửa sổ</span></div></li>
+          <li><svg aria-hidden="true"><use href="#i-cpu"/></svg><div><strong>Phần mềm đang chạy</strong><span>Kể cả extension của VS Code và trình soạn thảo tương tự</span></div></li>
+          <li><svg aria-hidden="true"><use href="#i-globe"/></svg><div><strong>Kết nối tới dịch vụ AI</strong><span>Chỉ tên dịch vụ, không ghi nội dung trao đổi</span></div></li>
+          <li><svg aria-hidden="true"><use href="#i-monitor"/></svg><div><strong>Số màn hình đang kết nối</strong><span>Phát hiện màn hình phụ</span></div></li>
+          <li><svg aria-hidden="true"><use href="#i-clipboard"/></svg><div><strong>Thao tác sao chép</strong><span>Chỉ độ dài và ứng dụng nguồn</span></div></li>
+        </ul>
+        <div class="never">
+          <svg aria-hidden="true"><use href="#i-camera-off"/></svg>
+          <p><strong>Không</strong> chụp màn hình, không ghi phím bấm, không đọc nội dung clipboard. Ứng dụng dừng ghi ngay khi bạn kết thúc bài.</p>
+        </div>
+        <div class="alert alert-info" id="consentIde" hidden>
+          <svg aria-hidden="true"><use href="#i-code"/></svg>
+          <p>Ca thi cho phép dùng <strong>VS Code do ứng dụng mở</strong>, chỉ có extension giảng viên cho phép. VS Code bạn tự mở sẽ bị ghi nhận.</p>
+        </div>
+      </div>
+
+      <div class="sticky-actions">
+        <label class="checkbox">
+          <input type="checkbox" id="consentCheck" />
+          <span class="box" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
+          <span>Tôi đã đọc và đồng ý với việc giám sát trong giờ thi</span>
+        </label>
+        <p class="form-error" id="startError" role="alert"></p>
+        <button class="btn btn-primary btn-block" id="startBtn" disabled>
+          <span class="spinner" aria-hidden="true"></span><span class="label">Bắt đầu làm bài</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== Đang làm bài ========== -->
+    <section class="screen" id="screen-running" hidden>
+      <div class="card live">
+        <div class="live-top">
+          <span class="chip chip-subject" id="runSubject"></span>
+          <span class="badge-live" id="liveBadge"><span class="pulse" aria-hidden="true"></span>Đang giám sát</span>
+        </div>
+        <h2 id="runTitle"></h2>
+        <div class="timer">
+          <div>
+            <span class="timer-label">Thời gian còn lại</span>
+            <span class="timer-value" id="remaining">--:--:--</span>
+          </div>
+          <div class="timer-side">
+            <span class="timer-label">Kết thúc lúc</span>
+            <span class="timer-small" id="endAt">--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card stats">
+        <div class="stat" id="statLink">
+          <span class="stat-icon" aria-hidden="true"><svg><use href="#i-globe"/></svg></span>
+          <div><span class="stat-label">Kết nối máy chủ</span><span class="stat-value" id="linkText">Đang kết nối...</span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-icon" aria-hidden="true"><svg><use href="#i-upload"/></svg></span>
+          <div><span class="stat-label">Dữ liệu chờ gửi</span><span class="stat-value" id="pendingText">0 sự kiện</span></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <button class="btn btn-primary btn-block" id="backToExam">
+          <svg aria-hidden="true"><use href="#i-window"/></svg><span>Quay lại trang thi</span>
+        </button>
+        <button class="btn btn-secondary btn-block" id="ideBtn" hidden>
+          <span class="spinner" aria-hidden="true"></span><svg aria-hidden="true"><use href="#i-code"/></svg><span class="label">Mở VS Code của bài thi</span>
+        </button>
+        <button class="btn btn-danger-outline btn-block" id="exitBtn">
+          <svg aria-hidden="true"><use href="#i-logout"/></svg><span>Kết thúc làm bài</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== Kết thúc ========== -->
+    <section class="screen" id="screen-ended" hidden>
+      <div class="card result">
+        <div class="result-icon" id="resultIcon" aria-hidden="true"><svg><use href="#i-check"/></svg></div>
+        <h2 id="endedTitle">Đã kết thúc bài thi</h2>
+        <p id="endedText"></p>
+        <button class="btn btn-primary btn-block" id="endedOk">Về danh sách ca thi</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========== Hộp thoại: đăng nhập lại ========== -->
+  <div class="modal" id="relogin" hidden>
+    <form class="dialog" id="reloginForm" role="dialog" aria-modal="true" aria-labelledby="reloginTitle">
+      <div class="dialog-icon warn" aria-hidden="true"><svg><use href="#i-lock"/></svg></div>
+      <h2 id="reloginTitle">Phiên đăng nhập đã hết hạn</h2>
+      <p class="muted">Nhập lại mật khẩu để tiếp tục gửi dữ liệu. Bài làm của bạn không bị ảnh hưởng.</p>
+      <div class="field">
+        <label for="reloginPassword">Mật khẩu</label>
+        <div class="input">
+          <svg aria-hidden="true"><use href="#i-lock"/></svg>
+          <input id="reloginPassword" type="password" autocomplete="current-password" required />
+        </div>
+      </div>
+      <p class="form-error" id="reloginError" role="alert"></p>
+      <button type="submit" class="btn btn-primary btn-block" id="reloginBtn">
+        <span class="spinner" aria-hidden="true"></span><span class="label">Tiếp tục</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- ========== Hộp thoại: xác nhận kết thúc ========== -->
+  <div class="modal" id="confirmExit" hidden>
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmExitTitle" aria-describedby="confirmExitDesc">
+      <div class="dialog-icon danger" aria-hidden="true"><svg><use href="#i-alert"/></svg></div>
+      <h2 id="confirmExitTitle">Kết thúc làm bài?</h2>
+      <p class="muted" id="confirmExitDesc">Lần làm bài sẽ được đóng lại và ứng dụng ngừng giám sát. Hãy chắc chắn bạn đã <strong>nộp bài trên trang thi</strong>.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" id="confirmExitNo">Tiếp tục làm bài</button>
+        <button class="btn btn-danger" id="confirmExitYes">
+          <span class="spinner" aria-hidden="true"></span><span class="label">Kết thúc</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thông báo ngắn -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <svg aria-hidden="true"><use href="#i-alert"/></svg><span id="toastText"></span>
+    <button class="icon-btn" id="toastClose" aria-label="Đóng thông báo"><svg><use href="#i-x"/></svg></button>
+  </div>
+
+  <footer class="footer" id="footer"></footer>
+  <script src="app.js"></script>
+</body>
+</html>

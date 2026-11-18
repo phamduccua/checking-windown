@@ -57,6 +57,7 @@ pub struct ExamSession {
     queue: Arc<EventQueue>,
     sink: Option<EventSink>,
     wake: Arc<Notify>,
+    heartbeat_wake: Arc<Notify>,
     shutdown_tx: watch::Sender<bool>,
     upload_rx: watch::Receiver<LinkState>,
     heartbeat_rx: watch::Receiver<HeartbeatState>,
@@ -96,11 +97,13 @@ impl ExamSession {
             Uploader::new(api.clone(), queue.clone(), opts.uploader).run(wake.clone(), shutdown_rx.clone(), upload_tx),
         );
 
+        let heartbeat_wake = Arc::new(Notify::new());
         let mut background = vec![tokio::spawn(heartbeat_loop(
             api.clone(),
             attempt_id,
             attempt.heartbeat_sec,
             heartbeat_tx,
+            heartbeat_wake.clone(),
             shutdown_rx.clone(),
         ))];
 
@@ -122,6 +125,7 @@ impl ExamSession {
             queue,
             sink: Some(sink),
             wake,
+            heartbeat_wake,
             shutdown_tx,
             upload_rx,
             heartbeat_rx,
@@ -163,6 +167,7 @@ impl ExamSession {
     /// Gọi sau khi sinh viên đăng nhập lại (token mới đã được đặt vào ApiClient dùng chung).
     pub fn token_refreshed(&self) {
         self.wake.notify_one();
+        self.heartbeat_wake.notify_one();
     }
 
     /// Dừng thu thập, gửi bù trong tối đa `flush_timeout`, rồi báo kết thúc cho server.
@@ -215,6 +220,7 @@ async fn heartbeat_loop(
     attempt_id: i64,
     initial_sec: u64,
     state: watch::Sender<HeartbeatState>,
+    wake: Arc<Notify>,
     mut shutdown: watch::Receiver<bool>,
 ) {
     let mut period = Duration::from_secs(initial_sec.max(5));
@@ -241,6 +247,8 @@ async fn heartbeat_loop(
         };
         tokio::select! {
             _ = tokio::time::sleep(next) => {}
+            // Có token mới: gửi heartbeat ngay để trạng thái hồi phục tức thì.
+            _ = wake.notified() => {}
             _ = shutdown.changed() => break,
         }
         if *shutdown.borrow() {
