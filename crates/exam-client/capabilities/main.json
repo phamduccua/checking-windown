@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-window",
+  "description": "Chỉ giao diện cục bộ (cửa sổ main) được gọi lệnh. Cửa sổ thi tải trang web từ xa nên không có quyền nào.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    "allow-app-info",
+    "allow-login",
+    "allow-logout",
+    "allow-list-exams",
+    "allow-start-exam",
+    "allow-relogin",
+    "allow-exit-exam",
+    "allow-focus-exam",
+    "allow-open-ide"
+  ]
+}
