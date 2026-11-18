@@ -27,6 +27,8 @@ pub fn install_exam_headers<R: Runtime>(
                 return;
             }
         };
+        mark_user_agent(&core);
+
         let filter = HSTRING::from("*");
         // Bản WebView2 mới: lọc cả request của iframe và worker; bản cũ chỉ lọc request của trang chính.
         let added = match core.cast::<ICoreWebView2_22>() {
@@ -65,4 +67,46 @@ pub fn install_exam_headers<R: Runtime>(
             tracing::error!("không đăng ký được WebResourceRequested: {e}");
         }
     })
+}
+
+/// Dấu hiệu trong user-agent để trang thi nhận ra đang mở trong ứng dụng thi.
+/// aicode (trang cuộc thi use_app=YES) tìm chuỗi `app-checking-token` hoặc `electron` trong user-agent;
+/// bản Electron cũ có sẵn `electron`, còn WebView2 có user-agent giống Edge nên phải gắn thêm.
+/// Đây chỉ là tín hiệu cho giao diện; kiểm tra thật vẫn là X-App-Token phía server.
+pub const USER_AGENT_MARKER: &str = "CheckingAIPTIT app-checking-token";
+
+pub fn user_agent_with_marker(current: &str) -> String {
+    if current.contains("app-checking-token") {
+        return current.to_string();
+    }
+    let version = env!("CARGO_PKG_VERSION");
+    format!("{} {USER_AGENT_MARKER}/{version}", current.trim_end())
+}
+
+unsafe fn mark_user_agent(core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings2;
+    let result = (|| -> windows::core::Result<()> {
+        let settings: ICoreWebView2Settings2 = core.Settings()?.cast()?;
+        let mut current = PWSTR::null();
+        settings.UserAgent(&mut current)?;
+        let ua = user_agent_with_marker(&take_pwstr(current));
+        settings.SetUserAgent(&HSTRING::from(ua.as_str()))
+    })();
+    if let Err(e) = result {
+        tracing::error!("không gắn được user-agent của ứng dụng thi: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn marker_is_appended_once() {
+        let edge = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+        let ua = user_agent_with_marker(edge);
+        assert!(ua.starts_with(edge));
+        assert!(ua.to_lowercase().contains("app-checking-token"));
+        assert_eq!(user_agent_with_marker(&ua), ua);
+    }
 }

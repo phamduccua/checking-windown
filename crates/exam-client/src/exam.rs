@@ -201,6 +201,8 @@ fn open_exam_window(
         .title("Bài thi - Checking AI PTIT")
         .incognito(true)
         .initialization_script(TOOLBAR_JS)
+        // Trang thi (aicode) kiểm tra window.isApp hoặc user-agent để mở nút "Bắt đầu làm bài" (xem webview2.rs).
+        .initialization_script("window.isApp = true;")
         .on_navigation(move |url| {
             if let Some(action) = control_action(url) {
                 let app = nav_app.clone();
