@@ -1,1 +1,5 @@
 dist/
+dist_installer/
+node_modules/
+/target/
+.claude/

@@ -1,0 +1,16 @@
+[package]
+name = "agent-cli"
+description = "Chạy thử lõi giám sát với server thật từ dòng lệnh (dùng để kiểm thử, không phát cho sinh viên)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+agent-core.workspace = true
+proto.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
