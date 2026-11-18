@@ -38,6 +38,11 @@ function timeRange(exam) {
   return `${dayLabel(s)}, ${hhmm(s)} – ${hhmm(e)}`;
 }
 
+/** Nhãn chế độ cửa sổ thi (thay cho môn học, server không còn gửi môn). */
+function modeLabel(mode) {
+  return mode === 'MAXIMIZED' ? 'Cửa sổ lớn' : 'Toàn màn hình';
+}
+
 function svg(name) {
   return `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 }
@@ -164,7 +169,7 @@ function examCard(exam) {
     <span class="exam-icon">${svg('calendar')}</span>
     <span class="exam-body">
       <span class="exam-name">${escapeHtml(exam.name)}</span>
-      <span class="exam-meta">${svg('clock')}${escapeHtml(exam.subject.toUpperCase())} · ${timeRange(exam)}</span>
+      <span class="exam-meta">${svg('clock')}${timeRange(exam)}</span>
       <span class="exam-tags">${status}${ide}</span>
     </span>
     <span class="chev">${svg('chevron')}</span>`;
@@ -198,7 +203,7 @@ $('refreshBtn').addEventListener('click', loadExams);
 
 function openConsent(exam) {
   selectedExam = exam;
-  $('consentSubject').textContent = exam.subject;
+  $('consentSubject').textContent = modeLabel(exam.windowMode);
   $('consentTitle').textContent = exam.name;
   $('consentTime').textContent = timeRange(exam);
   $('consentIde').hidden = exam.idePolicy !== 'VSCODE_OPTIONAL';
@@ -229,7 +234,7 @@ $('startBtn').addEventListener('click', async () => {
 
 function enterRunning(exam, ideAllowed) {
   runningExam = exam;
-  $('runSubject').textContent = exam ? exam.subject : '';
+  $('runSubject').textContent = exam ? modeLabel(exam.windowMode) : 'Bài thi';
   $('runTitle').textContent = exam ? exam.name : 'Bài thi đang mở';
   $('endAt').textContent = exam ? hhmm(new Date(exam.endTime)) : '--:--';
   $('ideBtn').hidden = !ideAllowed;

@@ -61,7 +61,6 @@ pub enum IdePolicy {
 pub struct StudentExam {
     pub id: i64,
     pub name: String,
-    pub subject: String,
     pub start_time: NaiveDateTime,
     pub end_time: NaiveDateTime,
     pub window_mode: WindowMode,
@@ -114,7 +113,6 @@ pub struct StartAttemptResponse {
     pub exam_token: String,
     pub token_expires_at: NaiveDateTime,
     pub exam_session_id: i64,
-    pub subject: String,
     pub exam_url: String,
     pub window_mode: WindowMode,
     #[serde(default)]

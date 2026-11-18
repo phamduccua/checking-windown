@@ -149,6 +149,7 @@ pub async fn start_exam(app: &AppHandle, exam_session_id: i64) -> anyhow_like::R
 
     let attempt_id = attempt.attempt_id;
     let token = attempt.exam_token.clone();
+    let username = state.user.lock().expect("user lock").as_ref().map(|u| u.username.clone()).unwrap_or_default();
     let exam_url = attempt.exam_url.clone();
     let allowed = attempt.allowed_domains.clone();
     let mode = attempt.window_mode;
@@ -160,7 +161,7 @@ pub async fn start_exam(app: &AppHandle, exam_session_id: i64) -> anyhow_like::R
     *state.live.lock().expect("live lock") = Some(LiveInfo { sink: sink.clone(), window_mode: mode, ide_allowed });
     state.exam_minimized.store(false, Ordering::SeqCst);
 
-    if let Err(e) = open_exam_window(app, &exam_url, allowed, token, mode, sink) {
+    if let Err(e) = open_exam_window(app, &exam_url, allowed, token, username, mode, sink) {
         tracing::error!("không mở được cửa sổ thi: {e}");
         *state.live.lock().expect("live lock") = None;
         session.end("CLIENT_ERROR", Duration::from_secs(5)).await;
@@ -181,6 +182,7 @@ fn open_exam_window(
     exam_url: &str,
     allowed: Vec<String>,
     token: String,
+    username: String,
     mode: WindowMode,
     sink: EventSink,
 ) -> Result<WebviewWindow, String> {
@@ -231,9 +233,9 @@ fn open_exam_window(
     let window = builder.build().map_err(|e| e.to_string())?;
 
     #[cfg(windows)]
-    crate::webview2::install_app_token_header(&window, token, allowed).map_err(|e| e.to_string())?;
+    crate::webview2::install_exam_headers(&window, token, username, allowed).map_err(|e| e.to_string())?;
     #[cfg(not(windows))]
-    let _ = (token, allowed);
+    let _ = (token, username, allowed);
 
     window.navigate(target).map_err(|e| e.to_string())?;
     let _ = window.set_focus();
@@ -438,7 +440,10 @@ async fn open_ide_inner(app: &AppHandle) -> anyhow_like::Result<()> {
     toolbar_message(app, "Đang chuẩn bị VS Code...");
     let launcher = IdeLauncher::new(state.api.clone(), attempt_id, config, &state.data_dir, workspace, sink, shared)
         .map_err(|e| e.to_string())?;
-    let handle = launcher.launch().await.map_err(|e| format!("Không mở được VS Code: {e}"))?;
+    let handle = launcher.launch().await.map_err(|e| {
+        tracing::error!(attempt_id, "không mở được VS Code: {e}");
+        format!("Không mở được VS Code: {e}")
+    })?;
     toolbar_message(app, "");
 
     let mut running = state.running.lock().await;

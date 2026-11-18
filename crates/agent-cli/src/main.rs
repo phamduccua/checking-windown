@@ -90,7 +90,7 @@ async fn main() -> anyhow::Result<()> {
 
     let exams = api.my_exams().await?;
     for e in &exams {
-        println!("  ca #{}: {} [{}] {} -> {} | {:?}", e.id, e.name, e.subject, e.start_time, e.end_time, e.ide_policy);
+        println!("  ca #{}: {} {} -> {} | {:?}", e.id, e.name, e.start_time, e.end_time, e.ide_policy);
     }
     let exam_id = match args.exam.or_else(|| exams.first().map(|e| e.id)) {
         Some(id) => id,

@@ -71,6 +71,42 @@ pub fn find_vscode() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
+/// Tìm `cli.js` của VS Code (dùng để cài extension từ dòng lệnh).
+/// VS Code bản mới cài vào thư mục con theo phiên bản (`<cài đặt>\69047191fc\resources\app\out\cli.js`),
+/// bản cũ để thẳng `<cài đặt>\resources\app\out\cli.js`. Ưu tiên đường dẫn ghi trong `bin\code.cmd`
+/// vì đó chính là cách VS Code tự gọi CLI.
+pub fn find_cli_js(code_exe: &Path) -> Option<PathBuf> {
+    let root = code_exe.parent()?;
+
+    if let Ok(cmd) = std::fs::read_to_string(root.join("bin").join("code.cmd")) {
+        // Dòng dạng: "%~dp0..\Code.exe" "%~dp0..\69047191fc\resources\app\out\cli.js" %*
+        for part in cmd.split('"') {
+            let lower = part.to_ascii_lowercase();
+            if lower.ends_with("cli.js") {
+                if let Some(rel) = part.strip_prefix("%~dp0..\\").or_else(|| part.strip_prefix("%~dp0../")) {
+                    let candidate = root.join(rel.replace('\\', std::path::MAIN_SEPARATOR_STR));
+                    if candidate.is_file() {
+                        return Some(candidate);
+                    }
+                }
+            }
+        }
+    }
+
+    let legacy = root.join("resources").join("app").join("out").join("cli.js");
+    if legacy.is_file() {
+        return Some(legacy);
+    }
+
+    // Dự phòng: thư mục con theo phiên bản, lấy bản sửa đổi gần nhất.
+    std::fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .map(|e| e.path().join("resources").join("app").join("out").join("cli.js"))
+        .filter(|p| p.is_file())
+        .max_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+}
+
 pub struct IdeLauncher {
     api: ApiClient,
     attempt_id: i64,
@@ -145,8 +181,10 @@ impl IdeLauncher {
 
     /// Cài bằng CLI của VS Code (giống `bin\code.cmd`: chạy Code.exe ở chế độ Node với `cli.js`).
     async fn install_vsix(&self, id: &str, file: &Path) -> Result<(), IdeError> {
-        let install_root = self.code_exe.parent().unwrap_or(Path::new("."));
-        let cli_js = install_root.join("resources").join("app").join("out").join("cli.js");
+        let cli_js = find_cli_js(&self.code_exe).ok_or_else(|| IdeError::Install {
+            id: id.to_string(),
+            detail: format!("không tìm thấy cli.js của VS Code cạnh {}", self.code_exe.display()),
+        })?;
         let output = tokio::time::timeout(
             Duration::from_secs(180),
             Command::new(&self.code_exe)
@@ -236,6 +274,10 @@ fn watch_new_extensions(dir: PathBuf, allowed: HashSet<String>, sink: EventSink)
             let Ok(rel) = path.strip_prefix(&base) else { continue };
             let Some(first) = rel.components().next() else { continue };
             let name = first.as_os_str().to_string_lossy();
+            // Extension luôn là một thư mục; bỏ qua file và thư mục tạm/ẩn (bắt đầu bằng ".") của VS Code.
+            if name.starts_with('.') || !base.join(first.as_os_str()).is_dir() {
+                continue;
+            }
             let Some(id) = extension_id_from_dir_name(&name) else { continue };
             if !allowed.contains(&id) && reported.insert(id.clone()) {
                 sink.emit(
@@ -290,5 +332,48 @@ fn kill_managed_processes(info: &ManagedIdeInfo) {
         if info.owns_cmdline(&cmd) {
             p.kill();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn touch(path: &Path) {
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, b"").unwrap();
+    }
+
+    #[test]
+    fn finds_cli_js_from_code_cmd_in_versioned_layout() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        touch(&root.join("Code.exe"));
+        touch(&root.join("69047191fc").join("resources").join("app").join("out").join("cli.js"));
+        std::fs::create_dir_all(root.join("bin")).unwrap();
+        std::fs::write(
+            root.join("bin").join("code.cmd"),
+            r#"@echo off
+set ELECTRON_RUN_AS_NODE=1
+"%~dp0..\Code.exe" "%~dp0..\69047191fc\resources\app\out\cli.js" %*
+"#,
+        )
+        .unwrap();
+        let found = find_cli_js(&root.join("Code.exe")).unwrap();
+        assert!(found.ends_with(Path::new("69047191fc/resources/app/out/cli.js")));
+    }
+
+    #[test]
+    fn finds_legacy_and_versioned_without_code_cmd() {
+        let legacy = tempfile::tempdir().unwrap();
+        touch(&legacy.path().join("resources").join("app").join("out").join("cli.js"));
+        assert!(find_cli_js(&legacy.path().join("Code.exe")).is_some());
+
+        let versioned = tempfile::tempdir().unwrap();
+        touch(&versioned.path().join("abc123").join("resources").join("app").join("out").join("cli.js"));
+        assert!(find_cli_js(&versioned.path().join("Code.exe")).unwrap().starts_with(versioned.path().join("abc123")));
+
+        let empty = tempfile::tempdir().unwrap();
+        assert!(find_cli_js(&empty.path().join("Code.exe")).is_none());
     }
 }

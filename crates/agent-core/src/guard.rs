@@ -73,6 +73,12 @@ pub fn extension_id_from_dir_name(name: &str) -> Option<String> {
     if dot == 0 || id.ends_with('.') || id.contains(char::is_whitespace) {
         return None;
     }
+    // File quản lý của VS Code nằm cùng thư mục (extensions.json, *.vsctmp, *.vsix...) không phải extension.
+    let full = name.to_ascii_lowercase();
+    const FILE_SUFFIXES: &[&str] = &[".json", ".vsctmp", ".vsix", ".tmp", ".lock", ".log", ".zip"];
+    if FILE_SUFFIXES.iter().any(|s| full.ends_with(s) || full.contains(&format!("{s}."))) {
+        return None;
+    }
     Some(id.to_ascii_lowercase())
 }
 
@@ -414,6 +420,14 @@ mod tests {
         assert_eq!(extension_id_from_dir_name("ms-vscode.cpptools-1.20.5-win32-x64").as_deref(), Some("ms-vscode.cpptools"));
         assert_eq!(extension_id_from_dir_name("rooveterinaryinc.roo-cline-3.0.0").as_deref(), Some("rooveterinaryinc.roo-cline"));
         assert_eq!(extension_id_from_dir_name(".obsolete"), None);
+        // File quản lý của VS Code trong thư mục extension.
+        assert_eq!(extension_id_from_dir_name("extensions.json"), None);
+        assert_eq!(extension_id_from_dir_name("extensions.json.vsctmp"), None);
+        assert_eq!(extension_id_from_dir_name("ms-python.python-2025.1.0.vsix"), None);
+        assert_eq!(
+            extension_id_from_dir_name("divyanshuagrawal.competitive-programming-helper-2025.3.1").as_deref(),
+            Some("divyanshuagrawal.competitive-programming-helper")
+        );
         assert_eq!(extension_id_from_dir_name("noversion"), None);
     }
 

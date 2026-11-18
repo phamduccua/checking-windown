@@ -1,4 +1,6 @@
-//! Gắn header `X-App-Token` (exam token của lần làm bài) vào mọi request tới domain được phép.
+//! Gắn header `X-App-Token` (exam token của lần làm bài) và `username` (mã sinh viên đã đăng nhập ứng dụng)
+//! vào mọi request tới domain được phép, giống bản Electron cũ. aicode đối chiếu hai header này với nhau
+//! (thiếu `username` thì aicode trả 403 "Username không hợp lệ với X-App-Token").
 //! Trang thi (aicode, aichallenge...) gửi token này lên `/api/app-tokens/check-active` để biết request đến từ
 //! ứng dụng thi. Chỉ gắn cho domain được phép, để token không lộ ra trang bên ngoài.
 
@@ -11,9 +13,10 @@ use windows::core::{Interface, HSTRING, PWSTR};
 
 use crate::domains::url_allowed;
 
-pub fn install_app_token_header<R: Runtime>(
+pub fn install_exam_headers<R: Runtime>(
     window: &WebviewWindow<R>,
     token: String,
+    username: String,
     allowed: Vec<String>,
 ) -> tauri::Result<()> {
     window.with_webview(move |pw| unsafe {
@@ -39,8 +42,10 @@ pub fn install_app_token_header<R: Runtime>(
             return;
         }
 
-        let header_name = HSTRING::from("X-App-Token");
-        let header_value = HSTRING::from(token.as_str());
+        let token_name = HSTRING::from("X-App-Token");
+        let token_value = HSTRING::from(token.as_str());
+        let user_name = HSTRING::from("username");
+        let user_value = HSTRING::from(username.as_str());
         let handler = WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else { return Ok(()) };
             let request = args.Request()?;
@@ -49,7 +54,9 @@ pub fn install_app_token_header<R: Runtime>(
             let uri = take_pwstr(uri);
             let allowed_target = uri.parse().map(|u| url_allowed(&u, &allowed)).unwrap_or(false);
             if allowed_target && uri.starts_with("http") {
-                request.Headers()?.SetHeader(&header_name, &header_value)?;
+                let headers = request.Headers()?;
+                headers.SetHeader(&token_name, &token_value)?;
+                headers.SetHeader(&user_name, &user_value)?;
             }
             Ok(())
         }));
