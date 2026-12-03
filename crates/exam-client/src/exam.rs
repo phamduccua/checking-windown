@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindow, Webview
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
-use crate::domains::{control_action, url_allowed};
+use crate::domains::{control_action, navigation_allowed};
 
 pub const MAIN_LABEL: &str = "main";
 pub const EXAM_LABEL: &str = "exam";
@@ -209,7 +209,7 @@ fn open_exam_window(
                 tauri::async_runtime::spawn(async move { handle_control(&app, &action).await });
                 return false;
             }
-            if url_allowed(url, &nav_allowed) {
+            if navigation_allowed(url, &nav_allowed) {
                 return true;
             }
             nav_sink.emit(blocked_event(url));
@@ -217,7 +217,7 @@ fn open_exam_window(
         })
         .on_new_window(move |url, _features| {
             // Không mở cửa sổ mới: link hợp lệ mở ngay trong cửa sổ thi, link ngoài bị chặn.
-            if url_allowed(&url, &new_allowed) {
+            if navigation_allowed(&url, &new_allowed) {
                 if let Some(w) = new_app.get_webview_window(EXAM_LABEL) {
                     let _ = w.navigate(url);
                 }

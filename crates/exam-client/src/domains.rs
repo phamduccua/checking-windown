@@ -28,6 +28,22 @@ pub fn url_allowed(url: &Url, allowed: &[String]) -> bool {
     }
 }
 
+/// Trang đăng nhập "Email PTIT" của trang thi: aicode -> Keycloak PTIT (`gwdu.ptit.edu.vn`) -> Microsoft 365 -> quay về.
+/// Chỉ cho *điều hướng* tới, không gắn `X-App-Token`/`username` (header chỉ gắn cho domain của ca thi),
+/// để token thi không lộ ra ngoài. Giữ danh sách hẹp: chỉ các host của luồng đăng nhập.
+pub const SSO_HOSTS: &[&str] = &[
+    "gwdu.ptit.edu.vn",
+    "login.microsoftonline.com",
+    "login.microsoft.com",
+    "login.live.com",
+];
+
+/// URL được phép mở trong cửa sổ thi: domain của ca thi hoặc trang đăng nhập SSO (chỉ https).
+pub fn navigation_allowed(url: &Url, allowed: &[String]) -> bool {
+    url_allowed(url, allowed)
+        || (url.scheme() == "https" && url.host_str().is_some_and(|h| SSO_HOSTS.iter().any(|s| h.eq_ignore_ascii_case(s))))
+}
+
 /// Lệnh từ thanh công cụ, vd `https://exam-client.invalid/exit` -> `Some("exit")`.
 pub fn control_action(url: &Url) -> Option<String> {
     (url.host_str() == Some(CONTROL_HOST)).then(|| url.path().trim_matches('/').to_string())
@@ -60,6 +76,19 @@ mod tests {
         assert!(ok("about:blank"));
         assert!(!ok("file:///C:/Windows/win.ini"));
         assert!(!ok("https://chatgpt.com/"));
+    }
+
+    #[test]
+    fn sso_is_navigable_but_not_an_exam_domain() {
+        let nav = |s: &str| navigation_allowed(&s.parse().unwrap(), &rules());
+        assert!(nav("https://aicode.ptit.edu.vn/code/"));
+        assert!(nav("https://gwdu.ptit.edu.vn/sso/realms/ptit/protocol/openid-connect/auth"));
+        assert!(nav("https://login.microsoftonline.com/x/oauth2/v2.0/authorize"));
+        assert!(!nav("http://login.microsoftonline.com/"));
+        assert!(!nav("https://chatgpt.com/"));
+        assert!(!nav("https://copilot.microsoft.com/"));
+        // Header thi vẫn chỉ gắn cho domain của ca.
+        assert!(!url_allowed(&"https://gwdu.ptit.edu.vn/".parse().unwrap(), &rules()));
     }
 
     #[test]
