@@ -12,7 +12,7 @@ use tokio::process::Command;
 
 use crate::api::{ApiClient, ApiError};
 use crate::event::{EventDraft, EventSink};
-use crate::guard::{extension_id_from_dir_name, ManagedIdeInfo};
+use crate::guard::{extension_id_from_dir_name, ManagedIdeInfo, VSCODE_APP};
 use crate::monitor::SharedManagedIde;
 
 /// Cài đặt cho VS Code sạch. Một số khoá chỉ có ở VS Code đời mới; khoá không tồn tại sẽ bị bỏ qua.
@@ -47,7 +47,11 @@ pub enum IdeError {
     Io(#[from] std::io::Error),
 }
 
-/// Tìm `Code.exe`: cài theo người dùng, cài cho cả máy, hoặc theo `code.cmd` trong PATH.
+/// Tìm file chạy của VS Code.
+/// - Windows `Code.exe`: cài theo người dùng, cài cho cả máy, hoặc theo `code.cmd` trong PATH.
+/// - macOS `Visual Studio Code.app/Contents/MacOS/Electron` (bản cũ tên `Code`): trong `/Applications`,
+///   `~/Applications`, hoặc theo lệnh `code` trong PATH (symlink tới `Contents/Resources/app/bin/code`).
+#[cfg(not(target_os = "macos"))]
 pub fn find_vscode() -> Option<PathBuf> {
     let mut candidates = Vec::new();
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
@@ -71,12 +75,42 @@ pub fn find_vscode() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
+#[cfg(target_os = "macos")]
+pub fn find_vscode() -> Option<PathBuf> {
+    let mut bundles = vec![PathBuf::from("/Applications/Visual Studio Code.app")];
+    if let Some(home) = std::env::var_os("HOME") {
+        bundles.push(PathBuf::from(home).join("Applications").join("Visual Studio Code.app"));
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path) {
+            // .../Visual Studio Code.app/Contents/Resources/app/bin/code -> .../Visual Studio Code.app
+            if let Ok(real) = std::fs::canonicalize(dir.join("code")) {
+                if let Some(bundle) = real.ancestors().find(|a| a.extension().is_some_and(|e| e == "app")) {
+                    bundles.push(bundle.to_path_buf());
+                }
+            }
+        }
+    }
+    bundles
+        .iter()
+        .flat_map(|b| ["Electron", "Code"].map(|exe| b.join("Contents").join("MacOS").join(exe)))
+        .find(|p| p.is_file())
+}
+
 /// Tìm `cli.js` của VS Code (dùng để cài extension từ dòng lệnh).
 /// VS Code bản mới cài vào thư mục con theo phiên bản (`<cài đặt>\69047191fc\resources\app\out\cli.js`),
 /// bản cũ để thẳng `<cài đặt>\resources\app\out\cli.js`. Ưu tiên đường dẫn ghi trong `bin\code.cmd`
-/// vì đó chính là cách VS Code tự gọi CLI.
+/// vì đó chính là cách VS Code tự gọi CLI. macOS: `<gói .app>/Contents/Resources/app/out/cli.js`.
 pub fn find_cli_js(code_exe: &Path) -> Option<PathBuf> {
     let root = code_exe.parent()?;
+
+    // macOS: file chạy ở Contents/MacOS, cli.js ở Contents/Resources.
+    if root.file_name().is_some_and(|n| n == "MacOS") {
+        let mac = root.parent()?.join("Resources").join("app").join("out").join("cli.js");
+        if mac.is_file() {
+            return Some(mac);
+        }
+    }
 
     if let Ok(cmd) = std::fs::read_to_string(root.join("bin").join("code.cmd")) {
         // Dòng dạng: "%~dp0..\Code.exe" "%~dp0..\69047191fc\resources\app\out\cli.js" %*
@@ -179,7 +213,8 @@ impl IdeLauncher {
         Ok(())
     }
 
-    /// Cài bằng CLI của VS Code (giống `bin\code.cmd`: chạy Code.exe ở chế độ Node với `cli.js`).
+    /// Cài bằng CLI của VS Code (giống `bin\code.cmd` / `bin/code` trên macOS: chạy file chạy của VS Code
+    /// ở chế độ Node với `cli.js`).
     async fn install_vsix(&self, id: &str, file: &Path) -> Result<(), IdeError> {
         let cli_js = find_cli_js(&self.code_exe).ok_or_else(|| IdeError::Install {
             id: id.to_string(),
@@ -244,7 +279,7 @@ impl IdeLauncher {
             .spawn()?;
         self.sink.emit(
             EventDraft::new(event_type::IDE_LAUNCHED)
-                .app("Code.exe")
+                .app(VSCODE_APP)
                 .title(format!("Mở VS Code sạch: {}", self.workspace.display()))
                 .ide_managed(true),
         );
@@ -255,7 +290,7 @@ impl IdeLauncher {
             let status = child.wait().await;
             sink.emit(
                 EventDraft::new(event_type::IDE_CLOSED)
-                    .app("Code.exe")
+                    .app(VSCODE_APP)
                     .title(format!("VS Code sạch đã đóng ({})", status.map(|s| s.to_string()).unwrap_or_default()))
                     .ide_managed(true),
             );
@@ -282,7 +317,7 @@ fn watch_new_extensions(dir: PathBuf, allowed: HashSet<String>, sink: EventSink)
             if !allowed.contains(&id) && reported.insert(id.clone()) {
                 sink.emit(
                     EventDraft::new(event_type::EXTENSION_ADDED)
-                        .app("Code.exe")
+                        .app(VSCODE_APP)
                         .title(format!("Cài thêm extension: {id}"))
                         .ide_managed(true),
                 );
@@ -375,5 +410,15 @@ set ELECTRON_RUN_AS_NODE=1
 
         let empty = tempfile::tempdir().unwrap();
         assert!(find_cli_js(&empty.path().join("Code.exe")).is_none());
+    }
+
+    #[test]
+    fn finds_cli_js_in_macos_bundle() {
+        let dir = tempfile::tempdir().unwrap();
+        let contents = dir.path().join("Visual Studio Code.app").join("Contents");
+        touch(&contents.join("MacOS").join("Electron"));
+        touch(&contents.join("Resources").join("app").join("out").join("cli.js"));
+        let found = find_cli_js(&contents.join("MacOS").join("Electron")).unwrap();
+        assert!(found.ends_with(Path::new("Contents/Resources/app/out/cli.js")));
     }
 }

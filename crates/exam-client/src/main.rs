@@ -4,8 +4,11 @@
 mod commands;
 mod domains;
 mod exam;
+mod marker;
 #[cfg(windows)]
 mod webview2;
+#[cfg(target_os = "macos")]
+mod wkwebview;
 
 use tauri::{Manager, RunEvent};
 

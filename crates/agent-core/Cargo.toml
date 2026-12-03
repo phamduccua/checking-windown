@@ -38,6 +38,14 @@ windows = { version = "0.58", features = [
     "Win32_System_Registry",
 ] }
 
+# Cùng phiên bản objc2 với Tauri/wry để không phải biên dịch hai bản.
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow", "CGDirectDisplay", "CGError"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard"] }
+
 [dev-dependencies]
 tempfile = "3"
 wiremock = "0.6"

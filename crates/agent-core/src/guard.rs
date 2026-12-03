@@ -8,7 +8,8 @@ use proto::{event_type, GuardConfig};
 
 use crate::event::EventDraft;
 
-/// Phần mềm điều khiển từ xa: luôn đáng ngờ trong giờ thi.
+/// Phần mềm điều khiển từ xa: luôn đáng ngờ trong giờ thi. So bằng [`process_key`] nên `teamviewer.exe`
+/// (Windows) khớp cả `TeamViewer` (macOS).
 const REMOTE_CONTROL_APPS: &[&str] = &[
     // Chỉ app đang mở; service chạy nền (vd UltraViewer_Service.exe) có sẵn khi cài nên không tính.
     "ultraviewer_desktop.exe",
@@ -18,7 +19,56 @@ const REMOTE_CONTROL_APPS: &[&str] = &[
     "parsecd.exe",
     "chrome_remote_desktop_host.exe",
     "remoting_host.exe",
+    // Tên tiến trình chỉ có trên macOS.
+    "chromeremotedesktophost",
+    "screens connect",
+    "splashtop streamer",
 ];
+
+/// Khoá so sánh tên tiến trình giữa các hệ điều hành: chữ thường, bỏ đuôi `.exe`.
+/// Cấu hình từ server (vd `cursor.exe`) nhờ đó khớp cả tiến trình `Cursor` trên macOS.
+pub fn process_key(name: &str) -> String {
+    let lower = name.trim().to_ascii_lowercase();
+    match lower.strip_suffix(".exe") {
+        Some(base) => base.to_string(),
+        None => lower,
+    }
+}
+
+/// Tên ứng dụng VS Code dùng trong sự kiện (cột "ứng dụng" giám thị thấy).
+pub const VSCODE_APP: &str = if cfg!(target_os = "macos") { "Visual Studio Code" } else { "Code.exe" };
+
+/// Tiến trình chính của VS Code (không phải tiến trình con kiểu helper / renderer).
+/// - Windows: `Code.exe`, `Code - Insiders.exe` (tiến trình con cùng tên, phân biệt bằng tiến trình cha).
+/// - macOS: file thực thi nằm ngay trong `Visual Studio Code.app/Contents/MacOS/` (tên là `Electron` hoặc
+///   `Code` tuỳ phiên bản); các helper nằm trong `Contents/Frameworks/...` nên không khớp.
+pub fn is_vscode_process(name: &str, exe: Option<&Path>) -> bool {
+    let key = process_key(name);
+    let in_app_bundle = exe.is_some_and(|e| e.to_string_lossy().contains(".app/"));
+    if (key == "code" || key == "code - insiders") && !in_app_bundle {
+        return true;
+    }
+    let Some(exe) = exe else { return false };
+    let path = exe.to_string_lossy().to_ascii_lowercase().replace('\\', "/");
+    ["/visual studio code.app/contents/macos/", "/visual studio code - insiders.app/contents/macos/"]
+        .iter()
+        .any(|bundle| path.contains(bundle))
+}
+
+/// Tên hiển thị của ứng dụng từ đường dẫn file thực thi: trên macOS lấy tên gói `.app` ngoài cùng
+/// (`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` -> `Google Chrome`, VS Code -> `Visual Studio Code`
+/// thay vì `Electron`); hệ điều hành khác lấy tên file (`chrome.exe`).
+pub fn app_display_name(path: &str) -> String {
+    let p = Path::new(path);
+    let bundle = p.components().find_map(|c| {
+        let s = c.as_os_str().to_string_lossy();
+        let lower = s.to_ascii_lowercase();
+        lower.ends_with(".app").then(|| s[..s.len() - 4].to_string())
+    });
+    bundle
+        .or_else(|| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_else(|| path.to_string())
+}
 
 /// Thư mục chứa extension của VS Code và các bản sửa từ VS Code (tính từ thư mục người dùng).
 pub const EXTENSION_ROOTS: &[&str] = &[
@@ -154,7 +204,7 @@ impl ExtensionReporter {
 pub struct ProcInfo {
     pub pid: u32,
     pub parent: Option<u32>,
-    /// Tên file exe, vd `Code.exe`.
+    /// Tên tiến trình, vd `Code.exe` (Windows), `Electron` / `Cursor` (macOS).
     pub name: String,
     pub exe: Option<PathBuf>,
     pub cmdline: String,
@@ -184,30 +234,28 @@ impl ProcessScanner {
             if p.pid == self_pid {
                 continue;
             }
-            let name = p.name.to_ascii_lowercase();
-            let parent_name = p
-                .parent
-                .and_then(|pp| by_pid.get(&pp))
-                .map(|pp| pp.name.to_ascii_lowercase());
+            let name = process_key(&p.name);
+            let parent = p.parent.and_then(|pp| by_pid.get(&pp)).copied();
+            let parent_name = parent.map(|pp| process_key(&pp.name));
             let exe = p.exe.as_ref().map(|e| e.to_string_lossy().to_string());
 
             // 1. Ứng dụng cần soi do server cấu hình (Cursor, Windsurf...). Chỉ báo tiến trình gốc.
-            if guard.review_apps.iter().any(|a| a == &name) && parent_name.as_deref() != Some(name.as_str()) {
+            if guard.review_apps.iter().any(|a| process_key(a) == name) && parent_name.as_deref() != Some(name.as_str()) {
                 self.push(&mut out, p.pid, event_type::AI_IDE_RUNNING, || {
                     draft(event_type::AI_IDE_RUNNING, p, exe.clone())
                 });
             }
 
             // 2. Phần mềm điều khiển từ xa.
-            if REMOTE_CONTROL_APPS.contains(&name.as_str()) {
+            if REMOTE_CONTROL_APPS.iter().any(|a| process_key(a) == name) {
                 self.push(&mut out, p.pid, event_type::SUSPICIOUS_PROCESS, || {
                     draft(event_type::SUSPICIOUS_PROCESS, p, exe.clone()).title(format!("Điều khiển từ xa: {}", p.name))
                 });
             }
 
             // 3. VS Code không do ứng dụng thi mở (chỉ xét tiến trình gốc, không xét tiến trình con của nó).
-            let is_vscode = name == "code.exe" || name == "code - insiders.exe";
-            let is_root = parent_name.as_deref() != Some(name.as_str());
+            let is_vscode = is_vscode_process(&p.name, p.exe.as_deref());
+            let is_root = !parent.is_some_and(|pp| is_vscode_process(&pp.name, pp.exe.as_deref()));
             if is_vscode && is_root && !managed.is_some_and(|m| m.owns_cmdline(&p.cmdline)) {
                 self.push(&mut out, p.pid, event_type::EXTERNAL_VSCODE, || {
                     draft(event_type::EXTERNAL_VSCODE, p, exe.clone()).title("VS Code không do ứng dụng thi mở")
@@ -240,7 +288,7 @@ impl ProcessScanner {
     }
 }
 
-/// `strip_prefix` không phân biệt hoa thường (đường dẫn Windows).
+/// `strip_prefix` không phân biệt hoa thường (đường dẫn Windows, ổ đĩa mặc định của macOS).
 fn strip_prefix_ignore_case(path: &Path, prefix: &Path) -> Option<PathBuf> {
     let mut path_iter = path.components();
     for pc in prefix.components() {
@@ -411,6 +459,51 @@ mod tests {
             extensions_dir: PathBuf::from(r"C:\Users\sv\AppData\Local\ExamClient\ide\42\ext"),
             allowed_extensions: ["ms-python.python".to_string()].into_iter().collect(),
         }
+    }
+
+    #[test]
+    fn matches_process_names_across_os() {
+        assert_eq!(process_key("Cursor.EXE"), "cursor");
+        assert_eq!(process_key("Cursor"), "cursor");
+        let mac = |p: &str| PathBuf::from(p);
+        assert!(is_vscode_process("Code.exe", Some(Path::new(r"C:\VSCode\Code.exe"))));
+        assert!(is_vscode_process("Electron", Some(&mac("/Applications/Visual Studio Code.app/Contents/MacOS/Electron"))));
+        assert!(is_vscode_process("Code", Some(&mac("/Users/sv/Applications/Visual Studio Code.app/Contents/MacOS/Code"))));
+        assert!(!is_vscode_process(
+            "Code Helper (Renderer)",
+            Some(&mac("/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Renderer).app/Contents/MacOS/Code Helper (Renderer)"))
+        ));
+        assert!(!is_vscode_process("Electron", Some(&mac("/Applications/Slack.app/Contents/MacOS/Electron"))));
+        assert_eq!(app_display_name("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"), "Google Chrome");
+        assert_eq!(app_display_name("/Applications/Visual Studio Code.app/Contents/MacOS/Electron"), "Visual Studio Code");
+        assert_eq!(app_display_name(r"C:\Program Files\Google\Chrome\Application\chrome.exe"), "chrome.exe");
+    }
+
+    #[test]
+    fn scans_macos_processes() {
+        let guard = guard();
+        let vscode = "/Applications/Visual Studio Code.app/Contents/MacOS/Electron";
+        let helper = "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper";
+        let procs = vec![
+            proc(10, Some(1), "Electron", vscode, vscode),
+            proc(11, Some(10), "Code Helper", helper, helper),
+            proc(30, Some(1), "Cursor", "/Applications/Cursor.app/Contents/MacOS/Cursor", ""),
+            proc(31, Some(30), "Cursor Helper (GPU)", "/Applications/Cursor.app/Contents/Frameworks/x", ""),
+            proc(40, Some(1), "TeamViewer", "/Applications/TeamViewer.app/Contents/MacOS/TeamViewer", ""),
+        ];
+        let mut got: Vec<_> = ProcessScanner::default()
+            .scan(&procs, &guard, None, 0)
+            .into_iter()
+            .map(|e| (e.event_type, e.app))
+            .collect();
+        got.sort();
+        let mut want = vec![
+            (event_type::AI_IDE_RUNNING, Some("Cursor".to_string())),
+            (event_type::EXTERNAL_VSCODE, Some("Electron".to_string())),
+            (event_type::SUSPICIOUS_PROCESS, Some("TeamViewer".to_string())),
+        ];
+        want.sort();
+        assert_eq!(got, want);
     }
 
     #[test]

@@ -201,7 +201,7 @@ fn open_exam_window(
         .title("Bài thi - Checking AI PTIT")
         .incognito(true)
         .initialization_script(TOOLBAR_JS)
-        // Trang thi (aicode) kiểm tra window.isApp hoặc user-agent để mở nút "Bắt đầu làm bài" (xem webview2.rs).
+        // Trang thi (aicode) kiểm tra window.isApp hoặc user-agent để mở nút "Bắt đầu làm bài" (xem marker.rs).
         .initialization_script("window.isApp = true;")
         .on_navigation(move |url| {
             if let Some(action) = control_action(url) {
@@ -227,6 +227,12 @@ fn open_exam_window(
             NewWindowResponse::Deny
         });
 
+    // macOS: WKWebView không sửa được header của request, gắn bằng script và đặt user-agent ngay khi tạo.
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .user_agent(&crate::marker::user_agent_with_marker(crate::marker::MACOS_WEBKIT_USER_AGENT))
+        .initialization_script_for_all_frames(crate::marker::exam_headers_script(&token, &username, &allowed));
+
     let builder = match mode {
         WindowMode::Maximized => builder.maximized(true).inner_size(1280.0, 800.0),
         // Mặc định (kể cả giá trị lạ từ server) là chế độ khoá chặt nhất.
@@ -235,11 +241,20 @@ fn open_exam_window(
     let window = builder.build().map_err(|e| e.to_string())?;
 
     #[cfg(windows)]
-    crate::webview2::install_exam_headers(&window, token, username, allowed).map_err(|e| e.to_string())?;
-    #[cfg(not(windows))]
-    let _ = (token, username, allowed);
-
-    window.navigate(target).map_err(|e| e.to_string())?;
+    {
+        crate::webview2::install_exam_headers(&window, token, username, allowed).map_err(|e| e.to_string())?;
+        window.navigate(target).map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let with_headers = crate::domains::url_allowed(&target, &allowed);
+        crate::wkwebview::load_exam_page(&window, &target, token, username, with_headers).map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = (token, username, allowed);
+        window.navigate(target).map_err(|e| e.to_string())?;
+    }
     let _ = window.set_focus();
     Ok(window)
 }

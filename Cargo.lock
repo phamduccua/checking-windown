@@ -28,7 +28,12 @@ dependencies = [
  "chrono",
  "futures-util",
  "hex",
+ "libc",
  "notify",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
  "proto",
  "rand 0.8.8",
  "reqwest 0.12.28",
@@ -1099,6 +1104,8 @@ name = "exam-client"
 version = "2.0.1"
 dependencies = [
  "agent-core",
+ "objc2-foundation",
+ "objc2-web-kit",
  "proto",
  "serde",
  "serde_json",

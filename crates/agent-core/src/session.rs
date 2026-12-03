@@ -37,9 +37,24 @@ impl Default for SessionOptions {
         Self {
             uploader: UploaderConfig::default(),
             enable_monitors: true,
-            home_dir: std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from),
-            appdata_dir: std::env::var_os("APPDATA").map(PathBuf::from),
+            home_dir: home_dir(),
+            appdata_dir: appdata_dir(),
         }
+    }
+}
+
+fn home_dir() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from)
+}
+
+/// Thư mục dữ liệu ứng dụng của người dùng, nơi VS Code ghi log (`Code/logs`).
+fn appdata_dir() -> Option<PathBuf> {
+    if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from)
+    } else if cfg!(target_os = "macos") {
+        home_dir().map(|h| h.join("Library").join("Application Support"))
+    } else {
+        std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| home_dir().map(|h| h.join(".config")))
     }
 }
 

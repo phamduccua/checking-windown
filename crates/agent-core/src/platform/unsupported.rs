@@ -1,9 +1,8 @@
-//! Hệ điều hành chưa được hỗ trợ đầy đủ (Linux, macOS): các hàm trả về "không có dữ liệu" để crate vẫn
+//! Hệ điều hành chưa được hỗ trợ đầy đủ (Linux): các hàm trả về "không có dữ liệu" để crate vẫn
 //! biên dịch và phần dùng chung (tiến trình, extension, hàng đợi, heartbeat) vẫn chạy.
 //!
 //! Ghi chú khi triển khai:
 //! - Linux X11: `_NET_ACTIVE_WINDOW` (x11rb); Wayland không cho ứng dụng thường đọc cửa sổ đang dùng.
-//! - macOS: `NSWorkspace.frontmostApplication`; đọc tiêu đề cửa sổ cần quyền Accessibility.
 
 use std::net::IpAddr;
 

@@ -14,9 +14,9 @@ use tokio::task::JoinHandle;
 
 use crate::event::{EventDraft, EventSink};
 use crate::guard::{
-    activated_extensions_from_exthost_log, clipboard_event, extension_id_from_dir_name, DisplayTracker,
-    ExtensionReporter, FocusTracker, ForegroundSnapshot, ManagedIdeInfo, NetworkReporter, ProcInfo, ProcessScanner,
-    EXTENSION_ROOTS,
+    activated_extensions_from_exthost_log, app_display_name, clipboard_event, extension_id_from_dir_name,
+    is_vscode_process, DisplayTracker, ExtensionReporter, FocusTracker, ForegroundSnapshot, ManagedIdeInfo,
+    NetworkReporter, ProcInfo, ProcessScanner, EXTENSION_ROOTS,
 };
 use crate::platform;
 
@@ -63,9 +63,6 @@ async fn tick(shutdown: &mut watch::Receiver<bool>, period: Duration) -> bool {
     }
 }
 
-fn file_name(path: &str) -> String {
-    Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.to_string())
-}
 
 /// Đọc dòng lệnh của một tiến trình (để biết có thuộc VS Code sạch không).
 fn cmdline_of(sys: &mut System, pid: u32) -> String {
@@ -81,7 +78,7 @@ fn cmdline_of(sys: &mut System, pid: u32) -> String {
 }
 
 /// Tiến trình là chính ứng dụng thi hoặc tiến trình con của nó (WebView2 chạy trang thi trong
-/// các tiến trình msedgewebview2.exe con).
+/// các tiến trình msedgewebview2.exe con; trên macOS là các tiến trình WebKit).
 fn is_own_process(sys: &mut System, pid: u32, self_pid: u32) -> bool {
     let mut current = pid;
     for _ in 0..6 {
@@ -123,9 +120,11 @@ async fn focus_task(mut ctx: MonitorContext) {
         let Some((pid, title)) = platform::foreground_window() else { continue };
         // Cửa sổ thi (pid == self_pid) vẫn được ghi để biết lúc sinh viên quay lại bài thi.
         let exe = platform::process_image_path(pid);
-        let app = exe.as_deref().map(file_name).unwrap_or_else(|| format!("pid {pid}"));
+        let app = exe.as_deref().map(app_display_name).unwrap_or_else(|| format!("pid {pid}"));
         let ide_managed = match ctx.managed() {
-            Some(m) if app.eq_ignore_ascii_case("code.exe") => m.owns_cmdline(&cmdline_of(&mut sys, pid)),
+            Some(m) if is_vscode_process(&app, exe.as_deref().map(Path::new)) => {
+                m.owns_cmdline(&cmdline_of(&mut sys, pid))
+            }
             _ => false,
         };
         if let Some(ev) = tracker.observe(ForegroundSnapshot { pid, app, exe, title, ide_managed }, Instant::now()) {
@@ -225,7 +224,8 @@ fn installed_extensions(home: &Path) -> Vec<(String, Vec<String>)> {
     out
 }
 
-/// Đọc exthost.log của phiên VS Code mới nhất: `%APPDATA%\Code\logs\<thời điểm>\window*\exthost\exthost.log`.
+/// Đọc exthost.log của phiên VS Code mới nhất: `<appdata>/Code/logs/<thời điểm>/window*/exthost/exthost.log`
+/// (`<appdata>` là `%APPDATA%` trên Windows, `~/Library/Application Support` trên macOS).
 fn activated_extensions(appdata: &Path) -> Vec<String> {
     let logs = appdata.join("Code").join("logs");
     let Ok(sessions) = std::fs::read_dir(&logs) else { return Vec::new() };
@@ -285,7 +285,9 @@ async fn network_task(mut ctx: MonitorContext) {
             }
             let app = names
                 .entry(pid)
-                .or_insert_with(|| platform::process_image_path(pid).map(|p| file_name(&p)).unwrap_or_else(|| format!("pid {pid}")))
+                .or_insert_with(|| {
+                    platform::process_image_path(pid).map(|p| app_display_name(&p)).unwrap_or_else(|| format!("pid {pid}"))
+                })
                 .clone();
             if let Some(ev) = reporter.report(&app, domain, false, now) {
                 ctx.sink.emit(ev);
@@ -339,7 +341,7 @@ async fn clipboard_task(mut ctx: MonitorContext) {
         }
         last_seq = seq;
         let Some((chars, owner_pid)) = platform::clipboard_text_info() else { continue };
-        let source = owner_pid.and_then(platform::process_image_path).map(|p| file_name(&p));
+        let source = owner_pid.and_then(platform::process_image_path).map(|p| app_display_name(&p));
         let from_self = owner_pid.is_some_and(|pid| is_own_process(&mut sys, pid, ctx.self_pid));
         let from_managed = match (owner_pid, ctx.managed()) {
             (Some(pid), Some(m)) => m.owns_cmdline(&cmdline_of(&mut sys, pid)),
